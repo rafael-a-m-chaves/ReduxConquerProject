@@ -2,7 +2,7 @@
 
 Este guia monta um servidor **local** (só no seu PC) usando:
 
-- **Servidor:** este repositório (Redux, C# .NET 6 + MySQL)
+- **Servidor:** este repositório (Redux, C# .NET 10 + MySQL)
 - **Cliente:** Conquer Online 5065/5069, em `D:\Conquer5065\conquer-online-v5069`
 - **Loader:** [ConquerLoader](https://github.com/OpenConquerOrg/ConquerLoader), que faz o cliente conectar no seu PC
 
@@ -30,8 +30,9 @@ Para conferir a versão: abra `D:\Conquer5065\conquer-online-v5069\version.dat` 
 
 | Programa | Para quê | Onde baixar |
 |---|---|---|
-| **Visual Studio 2022 Community** | Compilar o servidor | https://visualstudio.microsoft.com/pt-br/vs/community/ (na instalação, marque **"Desenvolvimento para desktop com .NET"**) |
-| **.NET 6 SDK (x86)** | O servidor é .NET 6 e precisa rodar em 32 bits | https://dotnet.microsoft.com/pt-br/download/dotnet/6.0 (baixe o **x86** além do x64) |
+| **Visual Studio 2026 Community** (opcional) | Abrir e editar o código com interface gráfica | https://visualstudio.microsoft.com/pt-br/downloads/ (na instalação, marque **"Desenvolvimento para desktop com .NET"**, que já traz o SDK do .NET 10) |
+| **.NET 10 SDK (x64)** | Compilar o servidor pela linha de comando, sem o Visual Studio | https://dotnet.microsoft.com/pt-br/download/dotnet/10.0, coluna *SDK*, **Windows x64** |
+| **.NET 10 Runtime (x86)** | **Obrigatório.** O servidor roda em 32 bits e precisa do runtime x86 | Mesma página, coluna *.NET Runtime*, **Windows x86** |
 | **MySQL Server 8** (ou MariaDB) | Banco de dados | https://dev.mysql.com/downloads/installer/ |
 | **HeidiSQL** (opcional) | Ver e editar o banco com interface gráfica | https://www.heidisql.com/download.php |
 
@@ -65,27 +66,28 @@ O usuário e a senha precisam ter **de 4 a 16 letras ou números**, sem espaço 
 
 ## 3. Compilar o servidor
 
-1. Abra `ReduxConquerEmulator\ReduxConquerEmulator.sln` no Visual Studio.
-2. Na barra de cima, troque a plataforma de **Any CPU** para **x86**. Isso é obrigatório: as DLLs de criptografia (OpenSSL) são de 32 bits.
-3. Clique em *Compilação → Compilar Solução* (Ctrl+Shift+B).
+O projeto já está configurado para .NET 10 e para gerar o servidor em 32 bits (x86), que é obrigatório por causa das DLLs do OpenSSL. Escolha **um** dos dois jeitos abaixo.
+
+**Pela linha de comando** (só precisa do .NET 10 SDK):
+```bat
+cd D:\Conquer5065\ReduxConquerProject\ReduxConquerEmulator\ReduxConquerEmulator
+dotnet build
+```
+
+**Pelo Visual Studio 2026:** abra `ReduxConquerEmulator\ReduxConquerEmulator.sln`, deixe a plataforma em **Any CPU** e clique em *Compilação → Compilar Solução* (Ctrl+Shift+B).
 
 O executável vai sair em:
 ```
-ReduxConquerEmulator\ReduxConquerEmulator\bin\x86\Debug\net6.0\
+ReduxConquerEmulator\ReduxConquerEmulator\bin\Debug\net10.0\
 ```
+(Se você escolher a plataforma **x86** no Visual Studio, a pasta passa a ser `bin\x86\Debug\net10.0\`.)
 Vou chamar essa pasta de **pasta do servidor** daqui em diante.
 
 ---
 
-## 4. Copiar os arquivos que o servidor precisa
+## 4. DLLs do OpenSSL
 
-O servidor procura os dados **na pasta onde ele roda**, e a compilação não copia esses arquivos sozinha. Copie para a **pasta do servidor**:
-
-| De | Para (dentro da pasta do servidor) |
-|---|---|
-| `ReduxConquerEmulator\Resources\ini\` (a pasta inteira) | `ini\` |
-| `ReduxConquerEmulator\Resources\map\` (a pasta inteira, com `tinymap\`) | `map\` |
-| `ReduxConquerEmulator\Libs\7z.dll` | `7z.dll` |
+As pastas `ini\` e `map\` e o `7z.dll` **já são copiados automaticamente** pela compilação, então você não precisa mexer neles. Só falta o OpenSSL.
 
 ### OpenSSL (DLLs nativas)
 A biblioteca `ManagedOpenSsl.dll` precisa de duas DLLs nativas de **32 bits** do OpenSSL 1.0.x, que **não vêm no repositório**:
@@ -152,8 +154,9 @@ Faça login com a conta do passo 2 e crie o personagem. Com permissão de GM (`5
 | Sintoma | Causa provável |
 |---|---|
 | O servidor fecha ao iniciar, com erro de MySQL ou NHibernate | Banco não importado, ou senha/usuário errados no `NOMEDOPC.cfg.xml` |
-| `FileNotFoundException: ini/...` ou erro de mapa | Faltou copiar `ini\` e `map\` para a pasta do servidor (passo 4) |
-| `Unable to load DLL 'libeay32'` | Faltam as DLLs do OpenSSL, ou o servidor foi compilado como x64 em vez de x86 |
+| `FileNotFoundException: ini/...` ou erro de mapa | O servidor foi aberto de outra pasta. Rode o `.exe` de dentro da pasta do servidor |
+| `Unable to load DLL 'libeay32'` | Faltam as DLLs do OpenSSL na pasta do servidor, ou elas são de 64 bits |
+| Ao abrir o `.exe`, aparece "You must install .NET to run this application" | Falta o **.NET 10 Runtime x86** (passo 1) |
 | O cliente diz "servidor em manutenção" ou não conecta | Servidor fechado, porta bloqueada no firewall ou IP/porta errados no loader |
 | Login aceito, mas trava na lista de servidores | O nome do servidor no loader é diferente do `SERVER_NAME` |
 | Entra, mas o jogo fecha ou os itens aparecem errados | Diferença entre o 5069 e o 5065 (veja a seção 0) |
