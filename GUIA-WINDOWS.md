@@ -33,26 +33,45 @@ Para conferir a versão: abra `D:\Conquer5065\conquer-online-v5069\version.dat` 
 | **Visual Studio 2026 Community** (opcional) | Abrir e editar o código com interface gráfica | https://visualstudio.microsoft.com/pt-br/downloads/ (na instalação, marque **"Desenvolvimento para desktop com .NET"**, que já traz o SDK do .NET 10) |
 | **.NET 10 SDK (x64)** | Compilar o servidor pela linha de comando, sem o Visual Studio | https://dotnet.microsoft.com/pt-br/download/dotnet/10.0, coluna *SDK*, **Windows x64** |
 | **.NET 10 Runtime (x86)** | **Obrigatório.** O servidor roda em 32 bits e precisa do runtime x86 | Mesma página, coluna *.NET Runtime*, **Windows x86** |
-| **MySQL Server 8** (ou MariaDB) | Banco de dados | https://dev.mysql.com/downloads/installer/ |
+| **MySQL Server 8.4 LTS** | Banco de dados. **Não use MariaDB**, porque o `.sql` usa a collation `utf8mb4_0900_ai_ci`, que só existe no MySQL 8+ | https://dev.mysql.com/downloads/mysql/ (Windows, *MSI Installer*) |
 | **HeidiSQL** (opcional) | Ver e editar o banco com interface gráfica | https://www.heidisql.com/download.php |
 
 Na instalação do MySQL:
-- Escolha a autenticação **"Use Legacy Authentication Method"**. O driver antigo do servidor se dá melhor com ela.
+- Mantenha a autenticação padrão (*caching_sha2_password*). O driver do servidor (MySql.Data 8.1) já suporta essa autenticação.
 - Defina uma senha para o usuário `root` e anote.
 
 ---
 
 ## 2. Criar o banco de dados
 
-O arquivo `ReduxConquerEmulator/ReduxConquerEmulator.sql` já cria o banco **`redux`** com todas as tabelas, NPCs, monstros e itens.
+O arquivo `ReduxConquerEmulator/ReduxConquerEmulator.sql` já cria o banco **`redux`** com todas as tabelas, NPCs, monstros, itens e 7 *stored procedures*.
 
-**Pelo HeidiSQL:** conecte no `localhost` com o usuário `root`, vá em *Arquivo → Executar arquivo SQL…* e escolha o `ReduxConquerEmulator.sql`.
+> ⚠️ Esse arquivo é um **script**, com centenas de comandos e blocos `DELIMITER ;;` para as procedures. Ele **não** pode ser executado como um comando único. Se aparecer ``Erro SQL [1064] ... near 'USE `redux`;'``, o programa tentou rodar o arquivo inteiro de uma vez.
+>
+> Pode rodar de novo sem medo: o script apaga e recria as tabelas, então uma tentativa que deu erro no meio não atrapalha.
 
-**Pelo terminal** (Prompt de Comando):
+### Jeito recomendado: cliente `mysql` pela linha de comando
+
+Ele entende o `DELIMITER` e importa tudo em menos de 1 segundo. O comando abaixo funciona tanto no **Prompt de Comando** quanto no **PowerShell**:
+
 ```bat
-cd D:\Conquer5065\ReduxConquerProject\ReduxConquerEmulator
-"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < ReduxConquerEmulator.sql
+"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/ReduxConquerEmulator.sql"
 ```
+- Ajuste `8.4` para a sua versão (veja em `C:\Program Files\MySQL\`).
+- No caminho do `source`, use **barras normais** (`/`).
+- O programa vai pedir a senha do `root`.
+
+Para conferir se deu certo:
+```bat
+"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='redux'; SHOW PROCEDURE STATUS WHERE Db='redux';"
+```
+O resultado deve mostrar **30 tabelas** e **7 procedures** (`DeleteCharacter`, `GetGuildMemberList` etc.). O servidor usa essas procedures, então elas precisam existir.
+
+### Pelo DBeaver
+Abra o `.sql` em um editor SQL conectado ao MySQL e use **Executar script (Alt+X)**, nunca *Executar instrução* (Ctrl+Enter). Se mesmo assim der erro nas procedures (nos blocos `DELIMITER`), use o jeito pela linha de comando acima.
+
+### Pelo HeidiSQL
+*Arquivo → Executar arquivo SQL…* e escolha o `ReduxConquerEmulator.sql`.
 
 ### Sua conta de jogo
 O banco já vem com contas de teste, como `pro4never` / `testtest`. Para criar a sua (com permissão de GM, que é `5`), rode no HeidiSQL:
