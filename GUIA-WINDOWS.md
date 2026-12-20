@@ -2,7 +2,7 @@
 
 Este guia monta um servidor **local** (só no seu PC) usando:
 
-- **Servidor:** este repositório (Redux, C# .NET 6 + MySQL)
+- **Servidor:** este repositório (Redux, C# .NET 10 + MySQL)
 - **Cliente:** Conquer Online 5065/5069, em `D:\Conquer5065\conquer-online-v5069`
 - **Loader:** [ConquerLoader](https://github.com/OpenConquerOrg/ConquerLoader), que faz o cliente conectar no seu PC
 
@@ -30,28 +30,48 @@ Para conferir a versão: abra `D:\Conquer5065\conquer-online-v5069\version.dat` 
 
 | Programa | Para quê | Onde baixar |
 |---|---|---|
-| **Visual Studio 2022 Community** | Compilar o servidor | https://visualstudio.microsoft.com/pt-br/vs/community/ (na instalação, marque **"Desenvolvimento para desktop com .NET"**) |
-| **.NET 6 SDK (x86)** | O servidor é .NET 6 e precisa rodar em 32 bits | https://dotnet.microsoft.com/pt-br/download/dotnet/6.0 (baixe o **x86** além do x64) |
-| **MySQL Server 8** (ou MariaDB) | Banco de dados | https://dev.mysql.com/downloads/installer/ |
+| **Visual Studio 2026 Community** (opcional) | Abrir e editar o código com interface gráfica | https://visualstudio.microsoft.com/pt-br/downloads/ (na instalação, marque **"Desenvolvimento para desktop com .NET"**, que já traz o SDK do .NET 10) |
+| **.NET 10 SDK (x64)** | Compilar o servidor pela linha de comando, sem o Visual Studio | https://dotnet.microsoft.com/pt-br/download/dotnet/10.0, coluna *SDK*, **Windows x64** |
+| **.NET 10 Runtime (x86)** | **Obrigatório.** O servidor roda em 32 bits e precisa do runtime x86 | Mesma página, coluna *.NET Runtime*, **Windows x86** |
+| **MySQL Server 8.4 LTS** | Banco de dados. **Não use MariaDB**, porque o `.sql` usa a collation `utf8mb4_0900_ai_ci`, que só existe no MySQL 8+ | https://dev.mysql.com/downloads/mysql/ (Windows, *MSI Installer*) |
 | **HeidiSQL** (opcional) | Ver e editar o banco com interface gráfica | https://www.heidisql.com/download.php |
 
 Na instalação do MySQL:
-- Escolha a autenticação **"Use Legacy Authentication Method"**. O driver antigo do servidor se dá melhor com ela.
+- Mantenha a autenticação padrão (*caching_sha2_password*). O driver do servidor (MySql.Data 8.1) já suporta essa autenticação.
 - Defina uma senha para o usuário `root` e anote.
 
 ---
 
 ## 2. Criar o banco de dados
 
-O arquivo `ReduxConquerEmulator/ReduxConquerEmulator.sql` já cria o banco **`redux`** com todas as tabelas, NPCs, monstros e itens.
+O arquivo `ReduxConquerEmulator/ReduxConquerEmulator.sql` já cria o banco **`redux`** com todas as tabelas, NPCs, monstros, itens e 7 *stored procedures*.
 
-**Pelo HeidiSQL:** conecte no `localhost` com o usuário `root`, vá em *Arquivo → Executar arquivo SQL…* e escolha o `ReduxConquerEmulator.sql`.
+> ⚠️ Esse arquivo é um **script**, com centenas de comandos e blocos `DELIMITER ;;` para as procedures. Ele **não** pode ser executado como um comando único. Se aparecer ``Erro SQL [1064] ... near 'USE `redux`;'``, o programa tentou rodar o arquivo inteiro de uma vez.
+>
+> Pode rodar de novo sem medo: o script apaga e recria as tabelas, então uma tentativa que deu erro no meio não atrapalha.
 
-**Pelo terminal** (Prompt de Comando):
+### Jeito recomendado: cliente `mysql` pela linha de comando
+
+Ele entende o `DELIMITER` e importa tudo em menos de 1 segundo. O comando abaixo funciona tanto no **Prompt de Comando** quanto no **PowerShell**:
+
 ```bat
-cd D:\Conquer5065\ReduxConquerProject\ReduxConquerEmulator
-"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < ReduxConquerEmulator.sql
+"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/ReduxConquerEmulator.sql"
 ```
+- Ajuste `8.4` para a sua versão (veja em `C:\Program Files\MySQL\`).
+- No caminho do `source`, use **barras normais** (`/`).
+- O programa vai pedir a senha do `root`.
+
+Para conferir se deu certo:
+```bat
+"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='redux'; SHOW PROCEDURE STATUS WHERE Db='redux';"
+```
+O resultado deve mostrar **30 tabelas** e **7 procedures** (`DeleteCharacter`, `GetGuildMemberList` etc.). O servidor usa essas procedures, então elas precisam existir.
+
+### Pelo DBeaver
+Abra o `.sql` em um editor SQL conectado ao MySQL e use **Executar script (Alt+X)**, nunca *Executar instrução* (Ctrl+Enter). Se mesmo assim der erro nas procedures (nos blocos `DELIMITER`), use o jeito pela linha de comando acima.
+
+### Pelo HeidiSQL
+*Arquivo → Executar arquivo SQL…* e escolha o `ReduxConquerEmulator.sql`.
 
 ### Sua conta de jogo
 O banco já vem com contas de teste, como `pro4never` / `testtest`. Para criar a sua (com permissão de GM, que é `5`), rode no HeidiSQL:
@@ -65,27 +85,28 @@ O usuário e a senha precisam ter **de 4 a 16 letras ou números**, sem espaço 
 
 ## 3. Compilar o servidor
 
-1. Abra `ReduxConquerEmulator\ReduxConquerEmulator.sln` no Visual Studio.
-2. Na barra de cima, troque a plataforma de **Any CPU** para **x86**. Isso é obrigatório: as DLLs de criptografia (OpenSSL) são de 32 bits.
-3. Clique em *Compilação → Compilar Solução* (Ctrl+Shift+B).
+O projeto já está configurado para .NET 10 e para gerar o servidor em 32 bits (x86), que é obrigatório por causa das DLLs do OpenSSL. Escolha **um** dos dois jeitos abaixo.
+
+**Pela linha de comando** (só precisa do .NET 10 SDK):
+```bat
+cd D:\Conquer5065\ReduxConquerProject\ReduxConquerEmulator\ReduxConquerEmulator
+dotnet build
+```
+
+**Pelo Visual Studio 2026:** abra `ReduxConquerEmulator\ReduxConquerEmulator.sln`, deixe a plataforma em **Any CPU** e clique em *Compilação → Compilar Solução* (Ctrl+Shift+B).
 
 O executável vai sair em:
 ```
-ReduxConquerEmulator\ReduxConquerEmulator\bin\x86\Debug\net6.0\
+ReduxConquerEmulator\ReduxConquerEmulator\bin\Debug\net10.0\
 ```
+(Se você escolher a plataforma **x86** no Visual Studio, a pasta passa a ser `bin\x86\Debug\net10.0\`.)
 Vou chamar essa pasta de **pasta do servidor** daqui em diante.
 
 ---
 
-## 4. Copiar os arquivos que o servidor precisa
+## 4. DLLs do OpenSSL
 
-O servidor procura os dados **na pasta onde ele roda**, e a compilação não copia esses arquivos sozinha. Copie para a **pasta do servidor**:
-
-| De | Para (dentro da pasta do servidor) |
-|---|---|
-| `ReduxConquerEmulator\Resources\ini\` (a pasta inteira) | `ini\` |
-| `ReduxConquerEmulator\Resources\map\` (a pasta inteira, com `tinymap\`) | `map\` |
-| `ReduxConquerEmulator\Libs\7z.dll` | `7z.dll` |
+As pastas `ini\` e `map\` e o `7z.dll` **já são copiados automaticamente** pela compilação, então você não precisa mexer neles. Só falta o OpenSSL.
 
 ### OpenSSL (DLLs nativas)
 A biblioteca `ManagedOpenSsl.dll` precisa de duas DLLs nativas de **32 bits** do OpenSSL 1.0.x, que **não vêm no repositório**:
@@ -152,8 +173,9 @@ Faça login com a conta do passo 2 e crie o personagem. Com permissão de GM (`5
 | Sintoma | Causa provável |
 |---|---|
 | O servidor fecha ao iniciar, com erro de MySQL ou NHibernate | Banco não importado, ou senha/usuário errados no `NOMEDOPC.cfg.xml` |
-| `FileNotFoundException: ini/...` ou erro de mapa | Faltou copiar `ini\` e `map\` para a pasta do servidor (passo 4) |
-| `Unable to load DLL 'libeay32'` | Faltam as DLLs do OpenSSL, ou o servidor foi compilado como x64 em vez de x86 |
+| `FileNotFoundException: ini/...` ou erro de mapa | O servidor foi aberto de outra pasta. Rode o `.exe` de dentro da pasta do servidor |
+| `Unable to load DLL 'libeay32'` | Faltam as DLLs do OpenSSL na pasta do servidor, ou elas são de 64 bits |
+| Ao abrir o `.exe`, aparece "You must install .NET to run this application" | Falta o **.NET 10 Runtime x86** (passo 1) |
 | O cliente diz "servidor em manutenção" ou não conecta | Servidor fechado, porta bloqueada no firewall ou IP/porta errados no loader |
 | Login aceito, mas trava na lista de servidores | O nome do servidor no loader é diferente do `SERVER_NAME` |
 | Entra, mas o jogo fecha ou os itens aparecem errados | Diferença entre o 5069 e o 5065 (veja a seção 0) |
