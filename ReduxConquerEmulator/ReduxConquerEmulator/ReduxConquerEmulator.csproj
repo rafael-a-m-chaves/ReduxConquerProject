@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <Platforms>AnyCPU;x86</Platforms>
-    <!-- ManagedOpenSsl usa libeay32/ssleay32 de 32 bits: o servidor precisa rodar como x86. -->
+    <!-- TinyMap/7z.dll são bibliotecas antigas de 32 bits: o servidor roda como x86. -->
     <PlatformTarget>x86</PlatformTarget>
   </PropertyGroup>
 
@@ -86,9 +86,6 @@
   <ItemGroup>
     <Reference Include="Iesi.Collections">
       <HintPath>..\Libs\Iesi.Collections.dll</HintPath>
-    </Reference>
-    <Reference Include="ManagedOpenSsl">
-      <HintPath>..\Libs\ManagedOpenSsl.dll</HintPath>
     </Reference>
     <Reference Include="MySqlHandler">
       <HintPath>..\Libs\MySqlHandler.dll</HintPath>

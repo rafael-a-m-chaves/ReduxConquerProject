@@ -90,7 +90,7 @@ O usuário e a senha precisam ter **de 4 a 16 letras ou números**, sem espaço 
 
 ## 3. Compilar o servidor
 
-O projeto já está configurado para .NET 10 e para gerar o servidor em 32 bits (x86), que é obrigatório por causa das DLLs do OpenSSL. Escolha **um** dos dois jeitos abaixo.
+O projeto já está configurado para .NET 10 e para gerar o servidor em 32 bits (x86), que é obrigatório por causa de bibliotecas antigas de 32 bits (`TinyMap`, `7z.dll`). Escolha **um** dos dois jeitos abaixo.
 
 **Pela linha de comando** (só precisa do .NET 10 SDK):
 ```bat
@@ -109,16 +109,11 @@ Vou chamar essa pasta de **pasta do servidor** daqui em diante.
 
 ---
 
-## 4. DLLs do OpenSSL
+## 4. Arquivos de dados
 
-As pastas `ini\` e `map\` e o `7z.dll` **já são copiados automaticamente** pela compilação, então você não precisa mexer neles. Só falta o OpenSSL.
+As pastas `ini\` e `map\` e o `7z.dll` **são copiados automaticamente** pela compilação, então não precisa fazer nada aqui.
 
-### OpenSSL (DLLs nativas)
-A biblioteca `ManagedOpenSsl.dll` precisa de duas DLLs nativas de **32 bits** do OpenSSL 1.0.x, que **não vêm no repositório**:
-- `libeay32.dll`
-- `ssleay32.dll`
-
-Coloque as duas na pasta do servidor. Elas costumam vir junto com fontes antigas de Conquer (procure "libeay32 ssleay32 32 bit 1.0.2"). Se o servidor fechar com o erro `Unable to load DLL 'libeay32'`, é isso que está faltando.
+A criptografia (Blowfish e Diffie-Hellman) é feita em C# puro, dentro do próprio servidor. Por isso o servidor **não precisa** das DLLs `libeay32.dll` / `ssleay32.dll` do OpenSSL.
 
 ---
 
@@ -179,7 +174,7 @@ Faça login com a conta do passo 2 e crie o personagem. Com permissão de GM (`5
 |---|---|
 | O servidor fecha ao iniciar, com erro de MySQL ou NHibernate | Banco não importado, ou senha/usuário errados no `NOMEDOPC.cfg.xml` |
 | `FileNotFoundException: ini/...` ou erro de mapa | O servidor foi aberto de outra pasta. Rode o `.exe` de dentro da pasta do servidor |
-| `Unable to load DLL 'libeay32'` | Faltam as DLLs do OpenSSL na pasta do servidor, ou elas são de 64 bits |
+| `Unable to load DLL 'libeay32'` | Você está com uma versão antiga do código. Rode `git pull` e compile de novo |
 | Ao abrir o `.exe`, aparece "You must install .NET to run this application" | Falta o **.NET 10 Runtime x86** (passo 1) |
 | O cliente diz "servidor em manutenção" ou não conecta | Servidor fechado, porta bloqueada no firewall ou IP/porta errados no loader |
 | Login aceito, mas trava na lista de servidores | O nome do servidor no loader é diferente do `SERVER_NAME` |

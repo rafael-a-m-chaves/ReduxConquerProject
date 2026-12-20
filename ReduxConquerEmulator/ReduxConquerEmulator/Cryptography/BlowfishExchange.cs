@@ -1,4 +1,5 @@
-﻿using OpenSSL;
+using System.Numerics;
+using System.Security.Cryptography;
 
 namespace Redux.Cryptography
 {
@@ -10,7 +11,7 @@ namespace Redux.Cryptography
         private const int JUNK_LENGTH = 12;
         private const string TQSERVER = "TQServer";
 
-        private DH _keyExchange;
+        private KeyExchange _keyExchange;
         private byte[] _clientIV;
         private byte[] _serverIV;
 
@@ -19,15 +20,14 @@ namespace Redux.Cryptography
             _clientIV = new byte[8];
             _serverIV = new byte[8];
 
-            _keyExchange = new DH(BigNumber.FromHexString(P), BigNumber.FromHexString(G));
-            _keyExchange.GenerateKeys();
+            _keyExchange = new KeyExchange(P, G);
 
             return GeneratePacket();
         }
 
         public void HandleClientKeyPacket(string publicKey, ref GameCryptography crypto)
         {
-            var key = _keyExchange.ComputeKey(BigNumber.FromHexString(publicKey));
+            var key = _keyExchange.ComputeKey(publicKey);
             crypto.SetKey(key);
             crypto.SetIvs(_clientIV, _serverIV);
         }
@@ -40,7 +40,7 @@ namespace Redux.Cryptography
             Common.Random.NextBytes(pad);
             Common.Random.NextBytes(junk);
 
-            var publicKey = _keyExchange.PublicKey.ToHexString();
+            var publicKey = _keyExchange.PublicKeyHex;
 
             var size = 28 + PAD_LENGTH + JUNK_LENGTH + _clientIV.Length + _serverIV.Length + P.Length + G.Length + publicKey.Length + 8;
 
@@ -95,6 +95,60 @@ namespace Redux.Cryptography
             }
 
             return buffer;
+        }
+    }
+
+    /// <summary>
+    /// Diffie-Hellman em C# puro, imitando o DH do OpenSSL 1.0 que o servidor
+    /// usava antes: a chave pública vai em hexadecimal maiúsculo sem bytes zero
+    /// à esquerda (BN_bn2hex), e a chave compartilhada sai como em
+    /// DH_compute_key, em big-endian sem zeros à esquerda, dentro de um buffer
+    /// do tamanho de P (o resto fica zerado).
+    /// </summary>
+    public sealed class KeyExchange
+    {
+        private readonly BigInteger _p;
+        private readonly BigInteger _privateKey;
+        private readonly int _primeLength;
+
+        public string PublicKeyHex { get; }
+
+        public KeyExchange(string pHex, string gHex)
+        {
+            _p = FromHex(pHex);
+            var g = FromHex(gHex);
+            _primeLength = _p.GetByteCount(isUnsigned: true);
+
+            // Igual ao OpenSSL 1.0: chave privada aleatória com (bits de P - 1) bits.
+            int bits = (int)_p.GetBitLength() - 1;
+            var raw = new byte[(bits + 7) / 8];
+            RandomNumberGenerator.Fill(raw);
+            int extra = raw.Length * 8 - bits;
+            raw[0] &= (byte)(0xFF >> extra);
+            raw[0] |= (byte)(0x80 >> extra);
+            _privateKey = new BigInteger(raw, isUnsigned: true, isBigEndian: true);
+
+            PublicKeyHex = ToHex(BigInteger.ModPow(g, _privateKey, _p));
+        }
+
+        public byte[] ComputeKey(string otherPublicKeyHex)
+        {
+            var shared = BigInteger.ModPow(FromHex(otherPublicKeyHex), _privateKey, _p);
+            var bytes = shared.ToByteArray(isUnsigned: true, isBigEndian: true);
+            var key = new byte[_primeLength];
+            Buffer.BlockCopy(bytes, 0, key, 0, bytes.Length);
+            return key;
+        }
+
+        public static BigInteger FromHex(string hex)
+        {
+            return new BigInteger(Convert.FromHexString(hex.Length % 2 == 0 ? hex : "0" + hex), isUnsigned: true, isBigEndian: true);
+        }
+
+        public static string ToHex(BigInteger value)
+        {
+            if (value.IsZero) return "0";
+            return Convert.ToHexString(value.ToByteArray(isUnsigned: true, isBigEndian: true));
         }
     }
 }
