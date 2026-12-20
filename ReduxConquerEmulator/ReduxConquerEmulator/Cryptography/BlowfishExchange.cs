@@ -140,9 +140,18 @@ namespace Redux.Cryptography
             return key;
         }
 
+        /// <summary>
+        /// Igual ao BN_hex2bn: lê os dígitos hexadecimais do começo da string
+        /// e para no primeiro caractere que não for hexadecimal (o cliente pode
+        /// mandar '\0' ou lixo depois da chave).
+        /// </summary>
         public static BigInteger FromHex(string hex)
         {
-            return new BigInteger(Convert.FromHexString(hex.Length % 2 == 0 ? hex : "0" + hex), isUnsigned: true, isBigEndian: true);
+            int n = 0;
+            while (n < hex.Length && Uri.IsHexDigit(hex[n])) n++;
+            if (n == 0) return BigInteger.Zero;
+            var digits = hex.Substring(0, n);
+            return new BigInteger(Convert.FromHexString(n % 2 == 0 ? digits : "0" + digits), isUnsigned: true, isBigEndian: true);
         }
 
         public static string ToHex(BigInteger value)
