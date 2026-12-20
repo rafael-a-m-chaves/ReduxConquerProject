@@ -67,6 +67,11 @@ Para conferir se deu certo:
 ```
 O resultado deve mostrar **30 tabelas** e **7 procedures** (`DeleteCharacter`, `GetGuildMemberList` etc.). O servidor usa essas procedures, então elas precisam existir.
 
+**Faltou alguma procedure?** Isso acontece quando o import é feito pelo DBeaver. Rode só o arquivo das procedures, que pode ser executado quantas vezes precisar:
+```bat
+"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/procedures.sql"
+```
+
 ### Pelo DBeaver
 Abra o `.sql` em um editor SQL conectado ao MySQL e use **Executar script (Alt+X)**, nunca *Executar instrução* (Ctrl+Enter). Se mesmo assim der erro nas procedures (nos blocos `DELIMITER`), use o jeito pela linha de comando acima.
 
