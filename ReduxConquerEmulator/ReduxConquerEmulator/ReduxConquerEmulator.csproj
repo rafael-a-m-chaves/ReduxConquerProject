@@ -79,8 +79,8 @@
 
   <ItemGroup>
     <PackageReference Include="MySql.Data" Version="8.1.0" />
-    <PackageReference Include="NHibernate" Version="5.4.6" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="7.0.0" />
+    <PackageReference Include="NHibernate" Version="5.7.1" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
