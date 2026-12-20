@@ -1,4 +1,3 @@
-﻿using OpenSSL;
 
 
 namespace Redux.Cryptography
@@ -8,7 +7,7 @@ namespace Redux.Cryptography
         Blowfish _blowfish;
         public GameCryptography(byte[] key)
         {
-            _blowfish = new Blowfish(BlowfishAlgorithm.CFB64);
+            _blowfish = new Blowfish();
             _blowfish.SetKey(key);
         }
 

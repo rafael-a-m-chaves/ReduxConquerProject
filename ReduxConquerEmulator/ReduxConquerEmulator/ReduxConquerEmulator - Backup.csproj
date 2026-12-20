@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -83,9 +83,6 @@
   <ItemGroup>
     <Reference Include="Iesi.Collections">
       <HintPath>..\Libs\Iesi.Collections.dll</HintPath>
-    </Reference>
-    <Reference Include="ManagedOpenSsl">
-      <HintPath>..\Libs\ManagedOpenSsl.dll</HintPath>
     </Reference>
     <Reference Include="MySqlHandler">
       <HintPath>..\Libs\MySqlHandler.dll</HintPath>
