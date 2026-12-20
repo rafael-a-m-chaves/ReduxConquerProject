@@ -52,24 +52,24 @@ O arquivo `ReduxConquerEmulator/ReduxConquerEmulator.sql` já cria o banco **`re
 
 ### Jeito recomendado: cliente `mysql` pela linha de comando
 
-Ele entende o `DELIMITER` e importa tudo em menos de 1 segundo. O comando abaixo funciona tanto no **Prompt de Comando** quanto no **PowerShell**:
+Ele entende o `DELIMITER` e importa tudo em menos de 1 segundo. Os comandos abaixo são para o **PowerShell** (o `&` no começo é obrigatório nele). No **Prompt de Comando** (CMD), tire o `&`:
 
-```bat
-"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/ReduxConquerEmulator.sql"
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/ReduxConquerEmulator.sql"
 ```
 - Ajuste `8.4` para a sua versão (veja em `C:\Program Files\MySQL\`).
 - No caminho do `source`, use **barras normais** (`/`).
 - O programa vai pedir a senha do `root`.
 
 Para conferir se deu certo:
-```bat
-"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='redux'; SHOW PROCEDURE STATUS WHERE Db='redux';"
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='redux'; SHOW PROCEDURE STATUS WHERE Db='redux';"
 ```
 O resultado deve mostrar **30 tabelas** e **7 procedures** (`DeleteCharacter`, `GetGuildMemberList` etc.). O servidor usa essas procedures, então elas precisam existir.
 
 **Faltou alguma procedure?** Isso acontece quando o import é feito pelo DBeaver. Rode só o arquivo das procedures, que pode ser executado quantas vezes precisar:
-```bat
-"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/procedures.sql"
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source D:/Conquer5065/ReduxConquerProject/ReduxConquerEmulator/procedures.sql"
 ```
 
 ### Pelo DBeaver
